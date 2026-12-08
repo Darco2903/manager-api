@@ -6,6 +6,10 @@ import {
     gamePlayerActionSchema,
     gameListPlayerSchema,
     gameListsSchema,
+    gameInfoSchema,
+    gameItemIdSchema,
+    gameSpriteSchema,
+    GAME_SPRITES,
 } from "../../src/types/index.js";
 import contract from "../../src/contract/index.js";
 
@@ -323,6 +327,95 @@ describe("listAdd", () => {
         expect(route.pathParams.shape.list.safeParse("ops").success).toBe(true);
         expect(route.pathParams.shape.list.safeParse("ips").success).toBe(
             false
+        );
+    });
+});
+
+describe("gameItemIdSchema", () => {
+    it.each([
+        "minecraft:diamond_sword",
+        "create:cogwheel",
+        "mekanism:alloy/infused",
+        "ae2:item.42",
+    ])("accepts %s", (id) => {
+        expect(gameItemIdSchema.safeParse(id).success).toBe(true);
+    });
+
+    it.each([
+        "diamond_sword",
+        "Minecraft:stone",
+        "minecraft:../x",
+        "minecraft:a/../b",
+        "minecraft:a//b",
+        "minecraft:/a",
+        "minecraft:..",
+        "..:x",
+        "a:b:c",
+        `minecraft:${"a".repeat(250)}`,
+    ])("rejects %s", (id) => {
+        expect(gameItemIdSchema.safeParse(id).success).toBe(false);
+    });
+});
+
+describe("gameSpriteSchema", () => {
+    it("accepts every sprite", () => {
+        for (const sprite of GAME_SPRITES) {
+            expect(gameSpriteSchema.parse(sprite)).toBe(sprite);
+        }
+    });
+
+    it("rejects others", () => {
+        expect(gameSpriteSchema.safeParse("heart").success).toBe(false);
+    });
+});
+
+describe("gameInfoSchema assets", () => {
+    const info = { capabilities: [], status: null, players: [] };
+
+    it("accepts null and a key", () => {
+        expect(
+            gameInfoSchema.safeParse({ ...info, assets: null }).success
+        ).toBe(true);
+        expect(
+            gameInfoSchema.safeParse({
+                ...info,
+                assets: { version: "1.21.1", key: "0123abcd" },
+            }).success
+        ).toBe(true);
+    });
+
+    it("requires the field", () => {
+        expect(gameInfoSchema.safeParse(info).success).toBe(false);
+    });
+});
+
+describe("itemIcon and sprite", () => {
+    it("validate their query", () => {
+        const { itemIcon, sprite } = contract.game;
+        expect(
+            itemIcon.query.safeParse({ id: "minecraft:stone", v: "k" }).success
+        ).toBe(true);
+        expect(itemIcon.query.safeParse({ id: "minecraft:../x" }).success).toBe(
+            false
+        );
+        expect(
+            itemIcon.query.safeParse({
+                id: "minecraft:stone",
+                v: "x".repeat(65),
+            }).success
+        ).toBe(false);
+        expect(sprite.query.safeParse({ name: "heart_full" }).success).toBe(
+            true
+        );
+        expect(sprite.query.safeParse({ name: "heart" }).success).toBe(false);
+    });
+
+    it("are under the game of a server", () => {
+        expect(contract.game.itemIcon.path).toBe(
+            "/api/v2/servers/:serverPublicId/game/icons/item"
+        );
+        expect(contract.game.sprite.path).toBe(
+            "/api/v2/servers/:serverPublicId/game/icons/sprite"
         );
     });
 });

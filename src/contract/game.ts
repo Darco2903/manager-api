@@ -16,6 +16,9 @@ import {
     gameListSchema,
     gameListPlayerSchema,
     gameListsSchema,
+    gameItemIdSchema,
+    gameSpriteSchema,
+    errorGameIconNotFoundSchema,
     GAME_MESSAGE_MAX_LENGTH,
 } from "../types/index.js";
 
@@ -29,6 +32,20 @@ const errors = {
     500: apiError(z.literal("INTERNAL_SERVER_ERROR"), z.string()),
     501: errorGameNotSupportedSchema,
     503: errorGameUnavailableSchema,
+};
+
+/** A picture of the game: v is only for the browser cache, it changes with the version and the mods */
+const iconResponses = {
+    200: c.otherResponse({
+        contentType: "image/png",
+        body: c.type<Blob>(),
+    }),
+    400: errors[400],
+    401: errors[401],
+    403: errors[403],
+    404: z.union([errorServerNotFoundSchema, errorGameIconNotFoundSchema]),
+    500: errors[500],
+    503: errors[503],
 };
 
 /** Reads need SERVER_METRICS, actions SERVER_CONSOLE (they could be done with console commands) */
@@ -144,6 +161,34 @@ export default c.router({
             ...errors,
             409: errorServerStatusSchema,
         },
+    },
+
+    itemIcon: {
+        method: "GET",
+        path: "/servers/:serverPublicId/game/icons/item",
+        description: "Get the picture of an item, from the game files of the server's version and its mods",
+        pathParams: z.object({
+            serverPublicId: serverPublicIdSchema,
+        }),
+        query: z.object({
+            id: gameItemIdSchema,
+            v: z.string().max(64).optional(),
+        }),
+        responses: iconResponses,
+    },
+
+    sprite: {
+        method: "GET",
+        path: "/servers/:serverPublicId/game/icons/sprite",
+        description: "Get a heart, food or empty gear slot picture of the game",
+        pathParams: z.object({
+            serverPublicId: serverPublicIdSchema,
+        }),
+        query: z.object({
+            name: gameSpriteSchema,
+            v: z.string().max(64).optional(),
+        }),
+        responses: iconResponses,
     },
 
     broadcast: {

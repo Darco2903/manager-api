@@ -59,6 +59,40 @@ export const gameItemSchema = z.object({
 
 export type GameItem = z.infer<typeof gameItemSchema>;
 
+/** An item id, e.g. "minecraft:diamond_sword": the characters the game allows, no "." or ".." segment */
+export const gameItemIdSchema = z
+    .string()
+    .max(256)
+    .regex(/^[a-z0-9_.-]+:[a-z0-9_.-]+(\/[a-z0-9_.-]+)*$/)
+    .refine(
+        (id) =>
+            !id
+                .split(/[:/]/)
+                .some((segment) => segment === "." || segment === ".."),
+        {
+            message: "Invalid item id",
+        }
+    );
+
+/** The pictures of the game around the inventory: hearts, food and the outlines of the empty gear slots */
+export const GAME_SPRITES = [
+    "heart_container",
+    "heart_full",
+    "heart_half",
+    "food_empty",
+    "food_full",
+    "food_half",
+    "slot_head",
+    "slot_chest",
+    "slot_legs",
+    "slot_feet",
+    "slot_offhand",
+] as const;
+
+export const gameSpriteSchema = z.enum(GAME_SPRITES);
+
+export type GameSprite = z.infer<typeof gameSpriteSchema>;
+
 export const gameInventorySchema = z.object({
     /** 36 slots, the hotbar first, null when empty */
     main: z.array(gameItemSchema.nullable()),
@@ -95,6 +129,14 @@ export const gamePlayerInfoSchema = z.object({
 
 export type GamePlayerInfo = z.infer<typeof gamePlayerInfoSchema>;
 
+/** The game's pictures of a server: its Minecraft version, and a key that changes with it and its mods */
+export const gameAssetsSchema = z.object({
+    version: z.string(),
+    key: z.string(),
+});
+
+export type GameAssets = z.infer<typeof gameAssetsSchema>;
+
 export const gameInfoSchema = z.object({
     /** What the mod/plugin supports on this server, e.g. "players", "kick", "gamemode" */
     capabilities: z.array(z.string()),
@@ -102,6 +144,11 @@ export const gameInfoSchema = z.object({
     status: gameStatusSchema.nullable(),
     /** Names of the online players */
     players: z.array(z.string()),
+    /**
+     * null when the mod reports no version (ServerManagerAPI 1.1.0 and older), or a version the
+     * manager doesn't download the pictures of (only releases from 1.20.1)
+     */
+    assets: gameAssetsSchema.nullable(),
 });
 
 export type GameInfo = z.infer<typeof gameInfoSchema>;
@@ -231,6 +278,12 @@ export const errorGameUnavailableSchema = apiError(
 export const errorGamePlayerNotFoundSchema = apiError(
     z.literal("PLAYER_NOT_FOUND"),
     z.literal("Player not found")
+);
+
+/** The item has no picture: drawn by the game's code (chests, shields...), or unknown */
+export const errorGameIconNotFoundSchema = apiError(
+    z.literal("ICON_NOT_FOUND"),
+    z.literal("No picture")
 );
 
 /** The mod/plugin of this server doesn't support it, see the capabilities */
