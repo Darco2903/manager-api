@@ -191,6 +191,21 @@ export default c.router({
         responses: iconResponses,
     },
 
+    skin: {
+        method: "GET",
+        path: "/servers/:serverPublicId/game/icons/skin",
+        description:
+            "Get the skin of an online player: their Mojang skin, else the game's default skin for them",
+        pathParams: z.object({
+            serverPublicId: serverPublicIdSchema,
+        }),
+        query: z.object({
+            player: gameListPlayerSchema,
+            v: z.string().max(64).optional(),
+        }),
+        responses: iconResponses,
+    },
+
     broadcast: {
         method: "POST",
         path: "/servers/:serverPublicId/game/broadcast",

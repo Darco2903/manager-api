@@ -419,3 +419,30 @@ describe("itemIcon and sprite", () => {
         );
     });
 });
+
+describe("skin", () => {
+    it("validates its query", () => {
+        const { skin } = contract.game;
+        expect(skin.query.safeParse({ player: "jeb_", v: "k" }).success).toBe(
+            true
+        );
+        expect(skin.query.safeParse({ player: "jeb_" }).success).toBe(true);
+        expect(skin.query.safeParse({ player: "" }).success).toBe(false);
+        expect(skin.query.safeParse({ player: "a".repeat(17) }).success).toBe(
+            false
+        );
+        expect(skin.query.safeParse({ player: "../x" }).success).toBe(false);
+        expect(
+            skin.query.safeParse({ player: "jeb_", v: "x".repeat(65) }).success
+        ).toBe(false);
+    });
+
+    it("is a picture under the game of a server", () => {
+        expect(contract.game.skin.path).toBe(
+            "/api/v2/servers/:serverPublicId/game/icons/skin"
+        );
+        expect(contract.game.skin.responses).toStrictEqual(
+            contract.game.sprite.responses
+        );
+    });
+});
