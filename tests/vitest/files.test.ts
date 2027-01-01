@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { serverFilePathSchema } from "../../src/types/index.js";
+import {
+    serverFileEntrySchema,
+    serverFilePathSchema,
+} from "../../src/types/index.js";
 import contract from "../../src/contract/index.js";
 
 describe("serverFilePathSchema", () => {
@@ -35,6 +38,31 @@ describe("serverFilePathSchema", () => {
             "a/".repeat(2048) + "a",
         ]) {
             expect(serverFilePathSchema.safeParse(path).success).toBe(false);
+        }
+    });
+});
+
+describe("serverFileEntrySchema", () => {
+    const entry = {
+        name: "mods",
+        type: "directory",
+        size: 0,
+        updated_at: "2026-11-10T12:00:00.000Z",
+        executable: false,
+    };
+
+    it("keeps the item count of a folder, and does not need it", () => {
+        expect(serverFileEntrySchema.parse({ ...entry, items: 0 }).items).toBe(
+            0
+        );
+        expect(serverFileEntrySchema.parse(entry)).toEqual(entry);
+    });
+
+    it("rejects a count that is not a natural number", () => {
+        for (const items of [-1, 1.5, null]) {
+            expect(
+                serverFileEntrySchema.safeParse({ ...entry, items }).success
+            ).toBe(false);
         }
     });
 });

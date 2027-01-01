@@ -36,6 +36,8 @@ export const serverFileEntrySchema = z.object({
     updated_at: z.string().datetime(),
     /** Code the game may run (.jar, .sh...): creating, writing or moving it needs SERVER_ADMIN */
     executable: z.boolean(),
+    /** Files and folders directly in this folder: only when listed, absent if it can't be read */
+    items: z.number().int().nonnegative().optional(),
 });
 
 export type ServerFileEntry = z.infer<typeof serverFileEntrySchema>;
